@@ -8,6 +8,17 @@ Gifzilla is a minimal screen-to-GIF recorder for macOS. Press record, drag over 
 
 <!-- Add a short demo here, e.g. docs/demo.gif made with Gifzilla itself. A README with a GIF at the top gets clicked far more. -->
 
+## Screenshots
+
+One button to record. One window to trim, pick the FPS and compression, and save.
+
+<p align="center">
+  <img src="docs/start.png" width="320" alt="Gifzilla start window on a Mac: a single red record button and the text Record up to 15 seconds">
+</p>
+<p align="center">
+  <img src="docs/editor.png" width="574" alt="Gifzilla GIF editor on a Mac with a preview, trim handles, FPS and compression options, and Copy and Save buttons">
+</p>
+
 ## Why Gifzilla
 
 - **Free and open source.** MIT licensed. No trial, no paid tier, no sign-up.
