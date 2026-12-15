@@ -17,6 +17,7 @@ One button to record, one window to trim and save. That's the whole app.
 <p align="center">
   <img src="docs/start.png" width="320" alt="Gifzilla start window on a Mac: a single red record button and the text Record up to 15 seconds">
 </p>
+
 ## Why Gifzilla
 
 - **Free and open source.** MIT licensed. No trial, no paid tier, no sign-up.
