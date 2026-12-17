@@ -4,7 +4,11 @@ import Observation
 
 @MainActor @Observable final class AppModel {
     static let limit = 15.0
-    static let tempFolder = FileManager.default.temporaryDirectory.appending(path: "GifGenerator")
+    /// Each running copy of the app has its own folder, so one copy never deletes another's recording.
+    static let tempFolder = FileManager.default.temporaryDirectory
+        .appending(path: "Gifzilla-\(ProcessInfo.processInfo.processIdentifier)")
+    /// Copied GIFs live apart from the recordings, so a paste still works after the app quits.
+    static let copiesFolder = FileManager.default.temporaryDirectory.appending(path: "Gifzilla copies")
 
     private(set) var recording: Recording?
     private(set) var message: String?
@@ -19,6 +23,7 @@ import Observation
     @ObservationIgnored private var recorder: Recorder?
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored private var busy = false
+    @ObservationIgnored private var stopRequested = false
 
     func record() {
         guard !busy else { return }
@@ -41,6 +46,7 @@ import Observation
     private func start(_ screen: NSScreen, _ area: CGRect) async {
         let recorder = Recorder()
         self.recorder = recorder
+        stopRequested = false
         do {
             guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else {
                 throw GifError("That display isn't available.")
@@ -49,6 +55,7 @@ import Observation
             overlay.show(screen: screen, area: area, limit: Self.limit) { [weak self] in self?.stop() }
             recorder.onInterrupted = { [weak self] in self?.stop() }
             try await recorder.start(display: id, area: area, saveTo: Self.tempFolder.appending(path: "\(UUID()).mov"))
+            if stopRequested { return finishRecording() }
             timer = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(Self.limit))
                 if !Task.isCancelled { self?.stop() }
@@ -61,7 +68,15 @@ import Observation
     }
 
     private func stop() {
-        guard let recorder, timer != nil else { return }
+        guard recorder != nil, !stopRequested else { return }
+        stopRequested = true
+        // While macOS is still starting the capture (for example, asking for permission),
+        // start() finishes the recording as soon as it has started.
+        if timer != nil { finishRecording() }
+    }
+
+    private func finishRecording() {
+        guard let recorder else { return }
         self.recorder = nil
         timer?.cancel()
         timer = nil

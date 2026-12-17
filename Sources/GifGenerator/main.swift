@@ -8,7 +8,6 @@ import SwiftUI
     private var window: NSWindow!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        try? FileManager.default.removeItem(at: AppModel.tempFolder)
         NSApp.mainMenu = makeMenu()
 
         window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],

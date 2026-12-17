@@ -32,11 +32,9 @@ public enum GifExport {
         let count = max(1, Int(((settings.end - settings.start) * Double(settings.fps)).rounded()))
         let times = (0..<count).map { settings.start + Double($0) / Double(settings.fps) }
 
-        // First pass picks the colours from a sample of frames, second pass encodes.
+        // First pass picks the colours from every frame, so brief ones aren't lost. Second pass encodes.
         var histogram = Histogram()
-        let step = max(1, count / 20)
-        let sample = stride(from: 0, to: count, by: step).map { times[$0] }
-        try await forEachFrame(of: recording, at: sample, width: width, height: height) { _, pixels in
+        try await forEachFrame(of: recording, at: times, width: width, height: height) { _, pixels in
             histogram.add(pixels)
         }
         var encoder = GIFEncoder(width: width, height: height, histogram: histogram,

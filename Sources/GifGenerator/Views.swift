@@ -156,8 +156,15 @@ struct EditorView: View {
         guard let gif else { return }
         do {
             // Chat apps paste the file, editors paste the image data.
-            let url = AppModel.tempFolder.appending(path: fileName)
-            try FileManager.default.createDirectory(at: AppModel.tempFolder, withIntermediateDirectories: true)
+            let folder = AppModel.copiesFolder
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            // Copies older than a day have long been pasted.
+            let old = Date().addingTimeInterval(-86400)
+            for file in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey])) ?? []
+            where ((try? file.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? old) <= old {
+                try? FileManager.default.removeItem(at: file)
+            }
+            let url = folder.appending(path: fileName)
             try gif.data.write(to: url)
             let item = NSPasteboardItem()
             item.setString(url.absoluteString, forType: .fileURL)

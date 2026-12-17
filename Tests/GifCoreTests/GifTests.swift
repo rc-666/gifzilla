@@ -26,7 +26,7 @@ final class GifTests: XCTestCase {
 
     /// Grey background with a coloured square that moves 8 px a frame, then holds still.
     func makeRecording(width: Int = 320, height: Int = 200, frames: Int = 60, fps: Int32 = 30,
-                       end: Double = 3) async throws -> Recording {
+                       end: Double = 3, draw: ((CGContext, Int) -> Void)? = nil) async throws -> Recording {
         let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).mov")
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
         let writer = try FrameWriter(url: url, width: width, height: height)
@@ -43,8 +43,10 @@ final class GifTests: XCTestCase {
                                 bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
             ctx.setFillColor(CGColor(srgbRed: 0.5, green: 0.5, blue: 0.5, alpha: 1))
             ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
-            ctx.setFillColor(CGColor(srgbRed: 1, green: 0.2, blue: 0.2, alpha: 1))
-            ctx.fill(CGRect(x: (f * 8) % (width - 40), y: 80, width: 40, height: 40))
+            if let draw { draw(ctx, f) } else {
+                ctx.setFillColor(CGColor(srgbRed: 1, green: 0.2, blue: 0.2, alpha: 1))
+                ctx.fill(CGRect(x: (f * 8) % (width - 40), y: 80, width: 40, height: 40))
+            }
             CVPixelBufferUnlockBaseAddress(buffer, [])
             writer.append(buffer, at: base + CMTime(value: CMTimeValue(f), timescale: fps))
             try await Task.sleep(for: .milliseconds(3))
@@ -110,6 +112,20 @@ final class GifTests: XCTestCase {
         for (got, want) in [(at(140, 100), [255, 51, 51]), (at(20, 20), [128, 128, 128]), (at(100, 100), [128, 128, 128])] {
             for c in 0..<3 { XCTAssertEqual(got[c], want[c], accuracy: 4) }
         }
+    }
+
+    func testKeepsAColourThatShowsBriefly() async throws {
+        // A green box is on screen for a third of a second in a 15 s clip.
+        let rec = try await makeRecording(frames: 450, end: 15) { ctx, f in
+            guard (100..<110).contains(f) else { return }
+            ctx.setFillColor(CGColor(srgbRed: 0.1, green: 0.8, blue: 0.2, alpha: 1))
+            ctx.fill(CGRect(x: 100, y: 50, width: 120, height: 100))
+        }
+        let gif = try await GifExport.make(from: rec, settings: .init(start: 0, end: 15, fps: 30, compression: .low))
+        let images = decode(gif.data).images
+        guard images.count == 3 else { return XCTFail("expected grey, green box, grey again; got \(images.count) frames") }
+        let px = rgba(images[1]), i = (100 * 320 + 160) * 4
+        for (got, want) in zip(px[i..<(i + 3)], [26, 204, 51]) { XCTAssertEqual(Int(got), want, accuracy: 4) }
     }
 
     func testTrimStartsAtTheRightFrame() async throws {
