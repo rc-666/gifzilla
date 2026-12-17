@@ -5,9 +5,12 @@ import SwiftUI
 final class OverlayPanel: NSPanel {
     private let takesKeys: Bool
 
-    init(frame: CGRect, level: NSWindow.Level, takesKeys: Bool, view: NSView) {
+    /// `activatesApp`: clicking it brings Gifzilla to the front. macOS lets an app come to the front
+    /// only after a click like that, so the editor opens on top when Stop is pressed.
+    init(frame: CGRect, level: NSWindow.Level, takesKeys: Bool, activatesApp: Bool = false, view: NSView) {
         self.takesKeys = takesKeys
-        super.init(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        super.init(contentRect: frame, styleMask: activatesApp ? [.borderless] : [.borderless, .nonactivatingPanel],
+                   backing: .buffered, defer: false)
         isOpaque = false
         backgroundColor = .clear
         hasShadow = false
@@ -124,7 +127,7 @@ private final class AreaView: NSView {
         let origin = CGPoint(
             x: min(max(rect.midX - size.width / 2, visible.minX + 8), visible.maxX - size.width - 8),
             y: below >= visible.minY + 8 ? below : max(rect.minY, visible.minY) + 16)
-        panels.append(OverlayPanel(frame: CGRect(origin: origin, size: size), level: .statusBar, takesKeys: false,
+        panels.append(OverlayPanel(frame: CGRect(origin: origin, size: size), level: .statusBar, takesKeys: false, activatesApp: true,
                                    view: ClickThroughHost(rootView: StopPill(limit: limit, stop: stop))))
         panels.forEach { $0.orderFrontRegardless() }
     }

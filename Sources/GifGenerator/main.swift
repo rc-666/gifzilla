@@ -34,6 +34,8 @@ import SwiftUI
         NSApp.unhide(nil)
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
+        // When the recording stops by itself, macOS may keep the other app active. Show the editor on top anyway.
+        window.orderFrontRegardless()
     }
 
     private func fitWindow() {
